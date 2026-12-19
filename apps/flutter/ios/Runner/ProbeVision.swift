@@ -12,8 +12,7 @@ enum ProbeVision {
   // Both camera buffers and PNGs arrive upright. Vision's origin is bottom-left.
   static func detect(_ buffer: CVPixelBuffer) throws -> [CGPoint]? {
     let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .up, options: [:])
-    let candidates = try rectangles(handler)
-    guard !candidates.isEmpty else { return nil }
+    guard let candidate = try rectangle(handler) else { return nil }
     let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer)
     guard CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
           CVPixelBufferLockBaseAddress(buffer, .readOnly) == kCVReturnSuccess else {
@@ -25,15 +24,15 @@ enum ProbeVision {
     else { return nil }
     let yStride = CVPixelBufferGetBytesPerRowOfPlane(buffer, 0)
     let uvStride = CVPixelBufferGetBytesPerRowOfPlane(buffer, 1)
-    return document(in: candidates, width: width, height: height) { x, y in
+    return document(candidate, width: width, height: height) { x, y in
       let uv = y / 2 * uvStride + x / 2 * 2
       return Color(Double(luma[y * yStride + x]), Double(chroma[uv]), Double(chroma[uv + 1]))
     }
   }
 
   private static func detect(_ image: CGImage) throws -> [CGPoint]? {
-    let candidates = try rectangles(VNImageRequestHandler(cgImage: image, orientation: .up, options: [:]))
-    guard !candidates.isEmpty else { return nil }
+    guard let candidate = try rectangle(VNImageRequestHandler(cgImage: image, orientation: .up, options: [:]))
+    else { return nil }
     let width = image.width, height = image.height
     var rgba = [UInt8](repeating: 0, count: width * height * 4)
     return try rgba.withUnsafeMutableBytes { bytes in
@@ -45,7 +44,7 @@ enum ProbeVision {
         throw CocoaError(.fileReadCorruptFile)
       }
       context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-      return document(in: candidates, width: width, height: height) { x, y in
+      return document(candidate, width: width, height: height) { x, y in
         let offset = (y * width + x) * 4
         let r = Double(bytes[offset]), g = Double(bytes[offset + 1]), b = Double(bytes[offset + 2])
         let luma = 0.299 * r + 0.587 * g + 0.114 * b
@@ -54,7 +53,7 @@ enum ProbeVision {
     }
   }
 
-  private static func rectangles(_ handler: VNImageRequestHandler) throws -> [[CGPoint]] {
+  private static func rectangle(_ handler: VNImageRequestHandler) throws -> [CGPoint]? {
     let request = VNDetectRectanglesRequest()
     request.minimumAspectRatio = 0.25
     request.minimumSize = 0.18
@@ -70,13 +69,12 @@ enum ProbeVision {
       let box = observation.boundingBox
       return box.width * box.height * CGFloat(observation.confidence)
     }
-    return (request.results ?? []).sorted { score($0) > score($1) }.map { rectangle in
-      [rectangle.topLeft, rectangle.topRight, rectangle.bottomRight, rectangle.bottomLeft]
-        .map { CGPoint(x: $0.x, y: 1 - $0.y) }
-    }
+    guard let rectangle = request.results?.max(by: { score($0) < score($1) }) else { return nil }
+    return [rectangle.topLeft, rectangle.topRight, rectangle.bottomRight, rectangle.bottomLeft]
+      .map { CGPoint(x: $0.x, y: 1 - $0.y) }
   }
 
-  private static func document(in candidates: [[CGPoint]], width: Int, height: Int,
+  private static func document(_ candidate: [CGPoint], width: Int, height: Int,
                                pixel: (Int, Int) -> Color) -> [CGPoint]? {
     let scale = Double(min(width, height))
     return withoutActuallyEscaping(pixel) { read in
@@ -85,13 +83,15 @@ enum ProbeVision {
         else { return nil }
         return read(Int(point.x), Int(point.y))
       }
-      return candidates.first { candidate in
-        let corners = candidate.map {
-          CGPoint(x: $0.x * CGFloat(width), y: $0.y * CGFloat(height))
-        }
-        return hasSurfaceBoundary(corners, scale: scale, sample: sample) &&
-          !hasRepeatingGrid(corners, sample: sample)
+      let corners = candidate.map {
+        CGPoint(x: $0.x * CGFloat(width), y: $0.y * CGFloat(height))
       }
+      #if VISION_TRACE
+      print("Vision candidate: \(corners)")
+      #endif
+      guard hasSurfaceBoundary(corners, scale: scale, sample: sample),
+            !hasRepeatingGrid(corners, sample: sample) else { return nil }
+      return candidate
     }
   }
 
@@ -103,7 +103,7 @@ enum ProbeVision {
   // contrast vanishes when sampled farther from the line. Include chroma for cream on beige.
   private static func hasSurfaceBoundary(_ corners: [CGPoint], scale: Double, sample: Sample) -> Bool {
     let nearDistance = scale * 0.010
-    let farDistance = scale * 0.021
+    let farDistances = [scale * 0.018, scale * 0.025]
     var supportedSides = 0
     for side in corners.indices {
       let start = corners[side], end = corners[(side + 1) % 4]
@@ -119,15 +119,22 @@ enum ProbeVision {
           else { return nil }
           return inside - outside
         }
-        guard let near = step(at: nearDistance), let far = step(at: farDistance) else { continue }
+        guard let near = step(at: nearDistance), let far = step(at: farDistances[0]) else { continue }
         valid += 1
-        let nearStrength = simd_length(near), farStrength = simd_length(far)
-        if nearStrength >= 9, farStrength >= 9,
-           simd_dot(near, far) >= 0.65 * nearStrength * farStrength {
+        let nearStrength = simd_length(near)
+        guard nearStrength >= 8 else { continue }
+        func agrees(_ other: Color) -> Bool {
+          let strength = simd_length(other)
+          return strength >= 8 && simd_dot(near, other) >= 0.65 * nearStrength * strength
+        }
+        if agrees(far) || step(at: farDistances[1]).map(agrees) == true {
           supported += 1
         }
       }
-      if valid >= 8, supported * 2 >= valid { supportedSides += 1 }
+      #if VISION_TRACE
+      print("Vision boundary side \(side): \(supported)/\(valid)")
+      #endif
+      if valid >= 8, supported * 3 >= valid { supportedSides += 1 }
     }
     return supportedSides >= 2
   }
@@ -167,8 +174,11 @@ enum ProbeVision {
       horizontalDark += across.darkFraction
       verticalDark += down.darkFraction
     }
+    #if VISION_TRACE
+    print("Vision grid: \(horizontal), \(vertical), \(horizontalDark / 9), \(verticalDark / 9)")
+    #endif
     return horizontal >= 40 && vertical >= 40 &&
-      horizontalDark >= 9 * 0.32 && verticalDark >= 9 * 0.32
+      horizontalDark >= 9 * 0.48 && verticalDark >= 9 * 0.48
   }
 
   private struct Corpus: Decodable {
@@ -211,6 +221,9 @@ enum ProbeVision {
         if index == 0 {
           for _ in 0..<3 { _ = try run() }
         }
+        #if VISION_TRACE
+        print("Vision sample: \(sample.id)")
+        #endif
         let start = DispatchTime.now().uptimeNanoseconds
         let points = try run()
         let elapsed = (DispatchTime.now().uptimeNanoseconds - start) / 1000
