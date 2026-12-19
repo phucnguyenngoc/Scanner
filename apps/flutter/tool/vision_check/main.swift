@@ -36,6 +36,11 @@ precondition(live([zeroCounter, page], luma: printedPage) == quad(page), "Found 
 let closePage = CGRect(x: 65, y: 130, width: 590, height: 700)
 precondition(live([closePage]) { closePage.contains($0) ? 215 : 72 } == quad(closePage),
              "Found a close page with little space to either side")
+precondition(live([closePage]) { point in
+  if closePage.contains(point) { return point.x < 360 && point.y > 525 ? 146 : 215 }
+  if point.y < 55 { return 246 } // Bright display above the dark keyboard.
+  return point.y > closePage.maxY ? 111 : 68
+} == quad(closePage), "Found the close, partly shaded calendar below a bright display")
 
 let touchpad = CGRect(x: 200, y: 350, width: 320, height: 210)
 let touchpadRim = touchpad.insetBy(dx: -28, dy: -28)

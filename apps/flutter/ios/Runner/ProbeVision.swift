@@ -108,9 +108,9 @@ enum ProbeVision {
     CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
   }
 
-  // Sample past the seam or ink around a candidate. A light sheet stays brighter
-  // than its surroundings at both distances along most of at least three sides.
-  // Allow one of those sides to have only near evidence when the frame crops its outer strip.
+  // A wide strip outside a close page can run off-screen or reach a different
+  // surface. Look for two local edges and require persistent contrast past the
+  // surrounding ink or seam on at least one of them.
   private static func hasPaperBoundary(_ corners: [CGPoint], sample: Sample) -> Bool {
     let lengths = corners.indices.map { side in
       let a = corners[side], b = corners[(side + 1) % 4]
@@ -118,35 +118,33 @@ enum ProbeVision {
     }
     let shortSide = min(lengths[0] + lengths[2], lengths[1] + lengths[3]) / 2
     let near = max(2, shortSide * 0.025)
+    let middle = shortSide * 0.08
     let far = shortSide * 0.20
-    var supportedSides = 0
-    var clippedSides = 0
+    var localSides = 0
+    var persistentSides = 0
     for side in corners.indices {
       let start = corners[side], end = corners[(side + 1) % 4]
       let length = lengths[side]
       guard length > 0 else { continue }
       let nx = (start.y - end.y) / length, ny = (end.x - start.x) / length
-      var supported = 0
-      var clipped = 0
+      var local = 0
+      var persistent = 0
       for station in 0..<12 {
         let point = interpolate(start, end, 0.15 + Double(station) * 0.70 / 11)
         func luma(at distance: Double) -> Double? {
           sample(CGPoint(x: point.x + nx * distance, y: point.y + ny * distance))?.x
         }
         guard let inside = luma(at: near), let outside = luma(at: -near),
-              inside - outside >= 10 else { continue }
-        if let beyond = luma(at: -far) {
-          if inside - beyond >= 14 { supported += 1 }
-        } else {
-          clipped += 1
+              inside - outside >= 10, let middleOutside = luma(at: -middle),
+              inside - middleOutside >= 14 else { continue }
+        local += 1
+        if let beyond = luma(at: -far), inside - beyond >= 14 {
+          persistent += 1
         }
       }
-      if supported >= 7 {
-        supportedSides += 1
-      } else if clipped >= 6, supported + clipped >= 7 {
-        clippedSides += 1
-      }
-      if supportedSides >= 3 || (supportedSides == 2 && clippedSides > 0) { return true }
+      if local >= 7 { localSides += 1 }
+      if persistent >= 7 { persistentSides += 1 }
+      if localSides >= 2, persistentSides > 0 { return true }
     }
     return false
   }
