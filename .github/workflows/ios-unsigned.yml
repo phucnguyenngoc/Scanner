@@ -2,6 +2,11 @@ name: iOS unsigned IPA
 
 on:
   workflow_dispatch:
+  push:
+    branches: [feat/android-camera-probe]
+    paths:
+      - .github/workflows/ios-unsigned.yml
+      - apps/flutter/**
 
 permissions:
   contents: read

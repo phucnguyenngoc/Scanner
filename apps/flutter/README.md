@@ -31,7 +31,7 @@ Khi chuyển giữa debug và release, để Flutter tạo lại danh sách plug
 
 ### Tạo IPA chưa ký bằng GitHub Actions
 
-Khi [workflow](../../.github/workflows/ios-unsigned.yml) đã có trên nhánh mặc định, vào **Actions → iOS unsigned IPA → Run workflow**, chọn nhánh cần kiểm tra rồi chạy. Quy trình chỉ chạy thủ công, dùng quyền đọc mã nguồn và không cần chứng chỉ, tài khoản Apple hay secret do người dùng cấu hình.
+[Workflow](../../.github/workflows/ios-unsigned.yml) tự chạy khi push thay đổi trong `apps/flutter/` hoặc chính tệp workflow trên nhánh `feat/android-camera-probe`. Khi workflow có trên nhánh mặc định, cũng có thể vào **Actions → iOS unsigned IPA → Run workflow** và chọn nhánh cần kiểm tra. Quy trình dùng quyền đọc mã nguồn và không cần chứng chỉ hay tài khoản Apple.
 
 Runner `macos-26` dùng Flutter 3.47.5, kiểm tra `pubspec.lock`, chạy phân tích và kiểm thử trước khi build release. Quy trình đóng gói `Payload/Runner.app`, giải nén lại để kiểm tra mã ứng dụng, kiến trúc arm64 và xác nhận Runner chưa ký. Khi thành công, tải **DNScanner-unsigned** ở mục **Artifacts** của lần chạy và giải nén để lấy `DNScanner-unsigned.ipa`. Đối chiếu SHA-256 với dòng cuối bước **Package and verify unsigned IPA**.
 
