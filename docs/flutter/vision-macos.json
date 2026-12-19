@@ -1,0 +1,114 @@
+[
+  {
+    "detected": true,
+    "elapsedUs": 8648,
+    "errorPct": 0.11829576602532552,
+    "expected": true,
+    "id": "GT01_chroma_cream_on_beige_wood"
+  },
+  {
+    "detected": true,
+    "elapsedUs": 6341,
+    "errorPct": 0.12817399034333998,
+    "expected": true,
+    "id": "GT02_steep_perspective_keystone"
+  },
+  {
+    "detected": true,
+    "elapsedUs": 8261,
+    "errorPct": 0.6681682583674637,
+    "expected": true,
+    "id": "GT03_open_book_spine_shadow"
+  },
+  {
+    "detected": true,
+    "elapsedUs": 6762,
+    "errorPct": 0.34711028791744886,
+    "expected": true,
+    "id": "GT04_inner_bold_table_border"
+  },
+  {
+    "detected": true,
+    "elapsedUs": 8897,
+    "errorPct": 0.25925872864481236,
+    "expected": true,
+    "id": "GT05_dense_text_diagonal_shadow"
+  },
+  {
+    "detected": true,
+    "elapsedUs": 6416,
+    "errorPct": 0.13439491430095696,
+    "expected": true,
+    "id": "GT06_specular_glare_top_corner"
+  },
+  {
+    "detected": true,
+    "elapsedUs": 8975,
+    "errorPct": 0.24773288187786224,
+    "expected": true,
+    "id": "GT07_thumb_occlusion_blurry"
+  },
+  {
+    "detected": true,
+    "elapsedUs": 6744,
+    "errorPct": 0.1274745035875004,
+    "expected": true,
+    "id": "GT08_dark_book_cover_on_white_table"
+  },
+  {
+    "detected": true,
+    "elapsedUs": 6237,
+    "errorPct": 0.1206697938112256,
+    "expected": true,
+    "id": "GT09_closeup_clipped_a4"
+  },
+  {
+    "detected": true,
+    "elapsedUs": 8813,
+    "errorPct": 0.14891601501373358,
+    "expected": true,
+    "id": "GT10_ruled_notebook_wood"
+  },
+  {
+    "detected": true,
+    "elapsedUs": 8562,
+    "errorPct": 0.5245807479634929,
+    "expected": true,
+    "id": "GT11_open_book_curved_gutter"
+  },
+  {
+    "detected": true,
+    "elapsedUs": 7600,
+    "errorPct": 0.17668805375557856,
+    "expected": true,
+    "id": "GT12_tilted_narrow_receipt"
+  },
+  {
+    "detected": false,
+    "elapsedUs": 11945,
+    "errorPct": null,
+    "expected": false,
+    "id": "NEG01_empty_wood_desk"
+  },
+  {
+    "detected": true,
+    "elapsedUs": 6750,
+    "errorPct": null,
+    "expected": false,
+    "id": "NEG02_keyboard_clutter"
+  },
+  {
+    "detected": true,
+    "elapsedUs": 6122,
+    "errorPct": null,
+    "expected": false,
+    "id": "NEG03_tiled_grout_grid"
+  },
+  {
+    "detected": false,
+    "elapsedUs": 6564,
+    "errorPct": null,
+    "expected": false,
+    "id": "NEG04_diagonal_shadow_empty"
+  }
+]

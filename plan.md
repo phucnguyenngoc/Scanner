@@ -2,7 +2,7 @@
 
 Mục tiêu là giữ đầy đủ chức năng và khả năng làm việc ngoại tuyến trên Android và iOS. Giữ bản Kotlin để đối chiếu đến khi bản Flutter đạt tiêu chí nghiệm thu.
 
-**Bước tiếp theo** · T13 — Xác nhận thiết bị iOS và mở thử DNScanner Preview 0.1.0. T14 đã thử trên LG, còn thử camera và nhận diện trên iOS trước khi chọn công nghệ.
+**Bước tiếp theo** · T13–T14 — Cài [DNScanner Preview 0.2.0 (2)](https://github.com/phucnguyenngoc/Scanner/actions/runs/50493374840/artifacts/17311677793) trên iPhone. [Thử camera và chạy 16 ảnh](docs/flutter/ios-t14.md) trước khi chọn công nghệ.
 
 ## Tiến độ
 
@@ -82,3 +82,4 @@ Dùng cùng bộ ảnh, cùng thiết lập đầu ra và cùng máy Android cho
 | LG LM-G710 · Android 13 | T14 đang làm | [Thử nghiệm Android](docs/flutter/README.md) đạt 5/5 test Flutter, phân tích sạch. 12/12 tài liệu, 0/4 nhận nhầm. Trung vị Kotlin 76,43 ms và chênh lệch qua MethodChannel 2,55 ms. Camera xử lý 9,9–10,2 khung/giây trong debug. Giữ trống FPS đầu ra và thời gian toàn luồng đến khi đo cùng phương pháp. |
 | Tách bản thử | T13–T14 | APK release arm64 dùng khóa debug của mẫu Flutter để kiểm tra cục bộ. Không có quyền camera, micro, dữ liệu kiểm chuẩn hay kênh nhận diện. Build release phải tạo lại danh sách plugin, đã bỏ `--no-pub` ở bước build iOS. |
 | macOS 26 · Xcode 26.6 | T13 · iOS | [GitHub Actions 50492407212](https://github.com/phucnguyenngoc/Scanner/actions/runs/50492407212) đạt trên commit `3485267`. [IPA 0.1.0](https://github.com/phucnguyenngoc/Scanner/actions/runs/50492407212/artifacts/17311368368) cho iOS 15+, 6.321.248 byte. Đã kiểm tra ZIP, Runner ARM64 chưa ký, không có provisioning profile. SHA-256 tải về khớp runner `36d1a59884e0360b33914917d2c94867dc0c2ed6b9fbcba5814e0e7fd5647926`. Bản này chỉ có màn hình khởi động Flutter. |
+| DNScanner Preview 0.2.0 (2) | T14 · iOS | [Build 50493374840](https://github.com/phucnguyenngoc/Scanner/actions/runs/50493374840) từ `cf74b09` thành công. 7/7 kiểm thử Flutter đạt. IPA chứa camera sau, Apple Vision và đủ 16 ảnh chuẩn. [Kiểm tra trên runner macOS](docs/flutter/vision-macos.json) tìm được 12/12 tài liệu, nhận nhầm 2/4 nền, sai số trung bình 0,250%. Chưa có số đo iPhone nên chưa đánh dấu hoàn thành. |
