@@ -86,9 +86,6 @@ enum ProbeVision {
       let corners = candidate.map {
         CGPoint(x: $0.x * CGFloat(width), y: $0.y * CGFloat(height))
       }
-      #if VISION_TRACE
-      print("Vision candidate: \(corners)")
-      #endif
       guard hasSurfaceBoundary(corners, scale: scale, sample: sample),
             !hasRepeatingGrid(corners, sample: sample) else { return nil }
       return candidate
@@ -103,7 +100,7 @@ enum ProbeVision {
   // contrast vanishes when sampled farther from the line. Include chroma for cream on beige.
   private static func hasSurfaceBoundary(_ corners: [CGPoint], scale: Double, sample: Sample) -> Bool {
     let nearDistance = scale * 0.010
-    let farDistances = [scale * 0.018, scale * 0.025]
+    let farDistance = scale * 0.036
     var supportedSides = 0
     for side in corners.indices {
       let start = corners[side], end = corners[(side + 1) % 4]
@@ -119,21 +116,14 @@ enum ProbeVision {
           else { return nil }
           return inside - outside
         }
-        guard let near = step(at: nearDistance), let far = step(at: farDistances[0]) else { continue }
+        guard let near = step(at: nearDistance), let far = step(at: farDistance) else { continue }
         valid += 1
-        let nearStrength = simd_length(near)
-        guard nearStrength >= 8 else { continue }
-        func agrees(_ other: Color) -> Bool {
-          let strength = simd_length(other)
-          return strength >= 8 && simd_dot(near, other) >= 0.65 * nearStrength * strength
-        }
-        if agrees(far) || step(at: farDistances[1]).map(agrees) == true {
+        let nearStrength = simd_length(near), farStrength = simd_length(far)
+        if nearStrength >= 8, farStrength >= 8,
+           simd_dot(near, far) >= 0.65 * nearStrength * farStrength {
           supported += 1
         }
       }
-      #if VISION_TRACE
-      print("Vision boundary side \(side): \(supported)/\(valid)")
-      #endif
       if valid >= 8, supported * 3 >= valid { supportedSides += 1 }
     }
     return supportedSides >= 2
@@ -174,10 +164,7 @@ enum ProbeVision {
       horizontalDark += across.darkFraction
       verticalDark += down.darkFraction
     }
-    #if VISION_TRACE
-    print("Vision grid: \(horizontal), \(vertical), \(horizontalDark / 9), \(verticalDark / 9)")
-    #endif
-    return horizontal >= 40 && vertical >= 40 &&
+    return horizontal >= 9 * 3 && vertical >= 9 * 3 &&
       horizontalDark >= 9 * 0.48 && verticalDark >= 9 * 0.48
   }
 
@@ -221,9 +208,6 @@ enum ProbeVision {
         if index == 0 {
           for _ in 0..<3 { _ = try run() }
         }
-        #if VISION_TRACE
-        print("Vision sample: \(sample.id)")
-        #endif
         let start = DispatchTime.now().uptimeNanoseconds
         let points = try run()
         let elapsed = (DispatchTime.now().uptimeNanoseconds - start) / 1000

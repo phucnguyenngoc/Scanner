@@ -37,7 +37,7 @@ jobs:
           flutter test --no-pub
       - name: Exercise Apple Vision with all 16 fixtures on macOS
         run: |
-          xcrun swiftc -D VISION_TRACE ios/Runner/ProbeVision.swift tool/vision_check/main.swift -o "$RUNNER_TEMP/check-vision"
+          xcrun swiftc ios/Runner/ProbeVision.swift tool/vision_check/main.swift -o "$RUNNER_TEMP/check-vision"
           "$RUNNER_TEMP/check-vision" ../kotlin/app/src/test/resources/ground_truth
       - name: Build iOS release without signing
         # Regenerate Runner's plugin list in release mode, excluding dev plugins.
