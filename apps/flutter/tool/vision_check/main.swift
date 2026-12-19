@@ -9,6 +9,43 @@ let error = ProbeVision.errorPercent(points, expected, width: 400, height: 300)
 precondition(error == 0)
 let shifted = points.map { CGPoint(x: $0.x + 0.125, y: $0.y) }
 precondition(abs(ProbeVision.errorPercent(shifted, expected, width: 400, height: 300) - 10) < 0.001)
+
+// Fixed Vision candidates isolate the live gate from observation scores and camera hardware.
+let width = 720, height = 960
+func quad(_ rect: CGRect) -> [CGPoint] {
+  points.map { point in
+    CGPoint(x: (rect.minX + point.x * rect.width) / CGFloat(width),
+            y: (rect.minY + point.y * rect.height) / CGFloat(height))
+  }
+}
+func live(_ candidates: [CGRect], luma: (CGPoint) -> Double) -> [CGPoint]? {
+  ProbeVision.cameraDocument(candidates.map(quad), width: width, height: height) { x, y in
+    SIMD3(luma(CGPoint(x: x, y: y)), 128, 128)
+  }
+}
+let page = CGRect(x: 130, y: 100, width: 460, height: 740)
+let zeroCounter = CGRect(x: 264, y: 320, width: 192, height: 320)
+let zeroInk = zeroCounter.insetBy(dx: -30, dy: -30)
+func printedPage(_ point: CGPoint) -> Double {
+  if !page.contains(point) { return 76 }
+  return zeroInk.contains(point) && !zeroCounter.contains(point) ? 38 : 223
+}
+precondition(live([zeroCounter], luma: printedPage) == nil, "Rejected the aperture of a printed zero")
+precondition(live([zeroCounter, page], luma: printedPage) == quad(page), "Found the page behind the zero")
+
+let closePage = CGRect(x: 65, y: 130, width: 590, height: 700)
+precondition(live([closePage]) { closePage.contains($0) ? 215 : 72 } == quad(closePage),
+             "Found a close page with little space to either side")
+
+let touchpad = CGRect(x: 200, y: 350, width: 320, height: 210)
+let touchpadRim = touchpad.insetBy(dx: -28, dy: -28)
+precondition(live([touchpad]) { point in
+  if touchpad.contains(point) { return 149 }
+  return touchpadRim.contains(point) ? 103 : 146
+} == nil, "Rejected the touchpad seam against a similarly colored deck")
+precondition(live([touchpad]) { touchpad.contains($0) ? 125 : 160 } == nil,
+             "Rejected a touchpad darker than its deck")
+
 let rows = try ProbeVision.benchmark(in: directory)
 precondition(rows.count == 16)
 precondition(rows.filter { $0["expected"] as? Bool == true }.count == 12)

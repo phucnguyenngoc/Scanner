@@ -12,7 +12,8 @@ enum ProbeVision {
   // Both camera buffers and PNGs arrive upright. Vision's origin is bottom-left.
   static func detect(_ buffer: CVPixelBuffer) throws -> [CGPoint]? {
     let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .up, options: [:])
-    guard let candidate = try rectangle(handler) else { return nil }
+    let candidates = try rectangles(handler)
+    guard !candidates.isEmpty else { return nil }
     let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer)
     guard CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
           CVPixelBufferLockBaseAddress(buffer, .readOnly) == kCVReturnSuccess else {
@@ -24,14 +25,14 @@ enum ProbeVision {
     else { return nil }
     let yStride = CVPixelBufferGetBytesPerRowOfPlane(buffer, 0)
     let uvStride = CVPixelBufferGetBytesPerRowOfPlane(buffer, 1)
-    return document(candidate, width: width, height: height) { x, y in
+    return cameraDocument(candidates, width: width, height: height) { x, y in
       let uv = y / 2 * uvStride + x / 2 * 2
       return Color(Double(luma[y * yStride + x]), Double(chroma[uv]), Double(chroma[uv + 1]))
     }
   }
 
   private static func detect(_ image: CGImage) throws -> [CGPoint]? {
-    guard let candidate = try rectangle(VNImageRequestHandler(cgImage: image, orientation: .up, options: [:]))
+    guard let candidate = try rectangles(VNImageRequestHandler(cgImage: image, orientation: .up, options: [:])).first
     else { return nil }
     let width = image.width, height = image.height
     var rgba = [UInt8](repeating: 0, count: width * height * 4)
@@ -53,7 +54,7 @@ enum ProbeVision {
     }
   }
 
-  private static func rectangle(_ handler: VNImageRequestHandler) throws -> [CGPoint]? {
+  private static func rectangles(_ handler: VNImageRequestHandler) throws -> [[CGPoint]] {
     let request = VNDetectRectanglesRequest()
     request.minimumAspectRatio = 0.25
     request.minimumSize = 0.18
@@ -69,13 +70,23 @@ enum ProbeVision {
       let box = observation.boundingBox
       return box.width * box.height * CGFloat(observation.confidence)
     }
-    guard let rectangle = request.results?.max(by: { score($0) < score($1) }) else { return nil }
-    return [rectangle.topLeft, rectangle.topRight, rectangle.bottomRight, rectangle.bottomLeft]
-      .map { CGPoint(x: $0.x, y: 1 - $0.y) }
+    return (request.results ?? []).sorted { score($0) > score($1) }.map { rectangle in
+      [rectangle.topLeft, rectangle.topRight, rectangle.bottomRight, rectangle.bottomLeft]
+        .map { CGPoint(x: $0.x, y: 1 - $0.y) }
+    }
+  }
+
+  // Vision can rank an interior rectangle above the page. Try the next candidate
+  // when the higher-ranked rectangle lacks the outer edge of a sheet of paper.
+  static func cameraDocument(_ candidates: [[CGPoint]], width: Int, height: Int,
+                             pixel: (Int, Int) -> SIMD3<Double>) -> [CGPoint]? {
+    candidates.first { candidate in
+      document(candidate, width: width, height: height, live: true, pixel: pixel) != nil
+    }
   }
 
   private static func document(_ candidate: [CGPoint], width: Int, height: Int,
-                               pixel: (Int, Int) -> Color) -> [CGPoint]? {
+                               live: Bool = false, pixel: (Int, Int) -> Color) -> [CGPoint]? {
     let scale = Double(min(width, height))
     return withoutActuallyEscaping(pixel) { read in
       let sample: Sample = { point in
@@ -86,7 +97,8 @@ enum ProbeVision {
       let corners = candidate.map {
         CGPoint(x: $0.x * CGFloat(width), y: $0.y * CGFloat(height))
       }
-      guard hasSurfaceBoundary(corners, scale: scale, sample: sample),
+      guard !live || hasPaperBoundary(corners, sample: sample),
+            hasSurfaceBoundary(corners, scale: scale, sample: sample),
             !hasRepeatingGrid(corners, sample: sample) else { return nil }
       return candidate
     }
@@ -94,6 +106,49 @@ enum ProbeVision {
 
   private static func interpolate(_ a: CGPoint, _ b: CGPoint, _ t: Double) -> CGPoint {
     CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
+  }
+
+  // Sample past the seam or ink around a candidate. A light sheet stays brighter
+  // than its surroundings at both distances along most of at least three sides.
+  // Allow one of those sides to have only near evidence when the frame crops its outer strip.
+  private static func hasPaperBoundary(_ corners: [CGPoint], sample: Sample) -> Bool {
+    let lengths = corners.indices.map { side in
+      let a = corners[side], b = corners[(side + 1) % 4]
+      return hypot(b.x - a.x, b.y - a.y)
+    }
+    let shortSide = min(lengths[0] + lengths[2], lengths[1] + lengths[3]) / 2
+    let near = max(2, shortSide * 0.025)
+    let far = shortSide * 0.20
+    var supportedSides = 0
+    var clippedSides = 0
+    for side in corners.indices {
+      let start = corners[side], end = corners[(side + 1) % 4]
+      let length = lengths[side]
+      guard length > 0 else { continue }
+      let nx = (start.y - end.y) / length, ny = (end.x - start.x) / length
+      var supported = 0
+      var clipped = 0
+      for station in 0..<12 {
+        let point = interpolate(start, end, 0.15 + Double(station) * 0.70 / 11)
+        func luma(at distance: Double) -> Double? {
+          sample(CGPoint(x: point.x + nx * distance, y: point.y + ny * distance))?.x
+        }
+        guard let inside = luma(at: near), let outside = luma(at: -near),
+              inside - outside >= 10 else { continue }
+        if let beyond = luma(at: -far) {
+          if inside - beyond >= 14 { supported += 1 }
+        } else {
+          clipped += 1
+        }
+      }
+      if supported >= 7 {
+        supportedSides += 1
+      } else if clipped >= 6, supported + clipped >= 7 {
+        clippedSides += 1
+      }
+      if supportedSides >= 3 || (supportedSides == 2 && clippedSides > 0) { return true }
+    }
+    return false
   }
 
   // A document edge separates two surfaces. A grout line is a thin stripe whose

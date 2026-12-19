@@ -80,11 +80,11 @@ private final class ProbeCapture: NSObject, AVCaptureVideoDataOutputSampleBuffer
     }
   }
 
-  private func isStable(_ points: [CGPoint]?, size: CGSize) -> Bool {
+  private func updateTracking(_ points: [CGPoint]?, size: CGSize) {
     guard let points = points, points.count == 4 else {
       anchor = nil
       consecutive = 0
-      return false
+      return
     }
     // Each corner must stay within 2% of the image diagonal from the anchor for 5 frames.
     let limit = hypot(size.width, size.height) * 0.02
@@ -96,7 +96,6 @@ private final class ProbeCapture: NSObject, AVCaptureVideoDataOutputSampleBuffer
       anchor = points
       consecutive = 1
     }
-    return consecutive >= 5
   }
 
   func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer,
@@ -118,8 +117,10 @@ private final class ProbeCapture: NSObject, AVCaptureVideoDataOutputSampleBuffer
       startTime = now
       frames = 0
     }
-    let frame = ProbeFrame(size: size, corners: corners, elapsedMs: (now - start) * 1000,
-                           fps: fps, stable: isStable(corners, size: size))
+    updateTracking(corners, size: size)
+    // Hold back one- and two-frame hits, but clear immediately on a miss.
+    let frame = ProbeFrame(size: size, corners: consecutive >= 3 ? corners : nil,
+                           elapsedMs: (now - start) * 1000, fps: fps, stable: consecutive >= 5)
     DispatchQueue.main.async { deliver(frame) }
   }
 }
@@ -262,6 +263,9 @@ final class ProbeCameraViewController: UIViewController {
        connection.videoOrientation != .portrait {
       connection.videoOrientation = .portrait
     }
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    defer { CATransaction.commit() }
     guard let frame = latest, let corners = frame.corners, corners.count == 4 else {
       outline.path = nil
       return
@@ -273,10 +277,7 @@ final class ProbeCameraViewController: UIViewController {
       if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
     }
     path.close()
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
     outline.strokeColor = (frame.stable ? UIColor.systemGreen : UIColor.systemYellow).cgColor
     outline.path = path.cgPath
-    CATransaction.commit()
   }
 }
