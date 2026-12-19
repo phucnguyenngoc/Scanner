@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import 'ios_probe.dart';
 
 void main() {
   runApp(const MainApp());
@@ -9,6 +12,18 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return MaterialApp(
+        title: 'DNScanner',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          brightness: Brightness.dark,
+          colorSchemeSeed: const Color(0xff55e3ed),
+          scaffoldBackgroundColor: const Color(0xff0d172c),
+        ),
+        home: const IosProbe(),
+      );
+    }
     return const MaterialApp(
       title: 'DNScanner',
       debugShowCheckedModeBanner: false,

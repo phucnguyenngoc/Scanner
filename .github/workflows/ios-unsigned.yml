@@ -3,10 +3,11 @@ name: iOS unsigned IPA
 on:
   workflow_dispatch:
   push:
-    branches: [feat/android-camera-probe]
+    branches: [feat/android-camera-probe, feat/ios-camera-probe]
     paths:
       - .github/workflows/ios-unsigned.yml
       - apps/flutter/**
+      - apps/kotlin/app/src/test/resources/ground_truth/**
 
 permissions:
   contents: read
@@ -34,6 +35,10 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter analyze --no-pub
           flutter test --no-pub
+      - name: Exercise Apple Vision with all 16 fixtures on macOS
+        run: |
+          xcrun swiftc ios/Runner/ProbeVision.swift tool/vision_check/main.swift -o "$RUNNER_TEMP/check-vision"
+          "$RUNNER_TEMP/check-vision" ../kotlin/app/src/test/resources/ground_truth
       - name: Build iOS release without signing
         # Regenerate Runner's plugin list in release mode, excluding dev plugins.
         run: flutter build ios --release --no-codesign
@@ -51,6 +56,13 @@ jobs:
           plutil -lint "$app/Info.plist"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.dnscanner.preview.dnscanner
           test -x "$app/Runner"
+          plutil -extract NSCameraUsageDescription raw "$app/Info.plist"
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 0.2.0
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 2
+          test -f "$app/ground_truth/manifest.json"
+          diff -rq ../kotlin/app/src/test/resources/ground_truth "$app/ground_truth"
+          LC_ALL=C grep -aFq 'dnscanner/vision' "$app/Runner"
+          LC_ALL=C grep -aFq 'ProbeCameraViewController' "$app/Runner"
           lipo "$app/Runner" -verify_arch arm64
           test ! -e "$app/embedded.mobileprovision"
           test ! -e "$app/_CodeSignature"
