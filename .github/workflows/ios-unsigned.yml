@@ -1,0 +1,62 @@
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/flutter
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.5'
+      - name: Check toolchain and dependencies
+        run: |
+          xcodebuild -version
+          flutter --version
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - name: Build iOS release without signing
+        run: flutter build ios --release --no-codesign --no-pub
+      - name: Package and verify unsigned IPA
+        run: |
+          set -euo pipefail
+          staging="$(mktemp -d "$RUNNER_TEMP/ipa.XXXXXX")"
+          ipa="$PWD/build/ios/DNScanner-unsigned.ipa"
+          mkdir "$staging/Payload"
+          ditto build/ios/iphoneos/Runner.app "$staging/Payload/Runner.app"
+          ditto -c -k --keepParent "$staging/Payload" "$ipa"
+          unzip -tq "$ipa"
+          ditto -x -k "$ipa" "$staging/check"
+          app="$staging/check/Payload/Runner.app"
+          plutil -lint "$app/Info.plist"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.dnscanner.preview.dnscanner
+          test -x "$app/Runner"
+          lipo "$app/Runner" -verify_arch arm64
+          test ! -e "$app/embedded.mobileprovision"
+          test ! -e "$app/_CodeSignature"
+          if codesign -d "$app/Runner" 2>"$staging/signature.log"; then
+            echo "::error::Runner unexpectedly contains a code signature"
+            exit 1
+          fi
+          grep -F 'code object is not signed at all' "$staging/signature.log"
+          shasum -a 256 "$ipa"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DNScanner-unsigned
+          path: apps/flutter/build/ios/DNScanner-unsigned.ipa
+          if-no-files-found: error
+          compression-level: 0

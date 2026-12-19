@@ -5,7 +5,8 @@ Dự án Android gốc và ứng dụng Flutter dùng chung một kho Git. Theo 
 | Đường dẫn | Nội dung |
 |---|---|
 | [apps/kotlin](apps/kotlin/) | Dự án Android hiện tại, gồm Gradle, mã nguồn và kiểm thử |
-| [apps/flutter](apps/flutter/) | Thư mục dành cho dự án Flutter ở T13, hiện chưa có ứng dụng |
+| [apps/flutter](apps/flutter/) | Bản thử nghiệm Flutter cho Android và iOS |
+| [Mốc Kotlin](docs/kotlin/README.md) | Ảnh màn hình, PDF mẫu và số đo trên LG LM-G710 |
 | [ground_truth](apps/kotlin/app/src/test/resources/ground_truth/) | Bộ ảnh đối chiếu cho hai phiên bản |
 | [public/assets/aistudio](public/assets/aistudio/) | Tài nguyên AI Studio ban đầu |
 
@@ -22,4 +23,4 @@ Dùng JDK 21 cho Robolectric SDK 36. Nếu cần, đặt `local.properties`, `.e
 
 ## Chuyển sang Flutter
 
-Khởi tạo Flutter trong `apps/flutter/` ở T13. Thư mục `apps/flutter/android/` sau này thuộc ứng dụng Flutter. Giữ dự án Kotlin độc lập để so sánh kết quả quét và xuất PDF.
+Chạy và kiểm tra theo [hướng dẫn Flutter](apps/flutter/README.md). Bản thử dùng mã ứng dụng riêng để có thể cài cùng bản Kotlin trên Android.

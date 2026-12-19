@@ -2,7 +2,7 @@
 
 Mục tiêu là giữ đầy đủ chức năng và khả năng làm việc ngoại tuyến trên Android và iOS. Giữ bản Kotlin để đối chiếu đến khi bản Flutter đạt tiêu chí nghiệm thu.
 
-**Bước tiếp theo** · T13 — Khởi tạo Flutter, kiểm tra Android và iOS.
+**Bước tiếp theo** · T13 — Chạy workflow iOS trên GitHub để xác nhận IPA chưa ký. T14 thử trước trên Android.
 
 ## Tiến độ
 
@@ -10,7 +10,7 @@ Mục tiêu là giữ đầy đủ chức năng và khả năng làm việc ngo�
 |---|---:|---|
 | A. Ổn định Kotlin | 9/9 | Hoàn thành |
 | B. Đo bản Kotlin làm mốc | 4/4 | Hoàn thành |
-| C. Chuyển sang Flutter | 0/8 | Chưa bắt đầu |
+| C. Chuyển sang Flutter | 0/8 | Đang thực hiện |
 | D. Nghiệm thu | 0/4 | Chưa bắt đầu |
 | **Tổng** | **13/25** | **52% số đầu việc** |
 
@@ -78,3 +78,4 @@ Dùng cùng bộ ảnh, cùng thiết lập đầu ra và cùng máy Android cho
 | Kotlin | T06 | Corretto 21, Robolectric SDK 36, tên DNScanner. [74/74 đạt](docs/kotlin/tests.csv). |
 | LG LM-G710 · Android 13 | T07–T08 | Commit `ba6e933`, APK debug cài và khởi động thành công. Kiểm tra quét, nhập, sửa, xuất, mở lại và bảng chia sẻ khi ngoại tuyến, gồm chế độ máy bay. Không gửi tệp ra ngoài. |
 | Mốc Kotlin | T09–T12 | [Báo cáo và 14 ảnh màn hình](docs/kotlin/README.md) · [16 ảnh kiểm chuẩn](docs/kotlin/ground-truth.txt) · [PDF 10 trang](docs/kotlin/DNScanner-Baseline.pdf). Mốc mã `ba6e933`. Các chỉ số thiết bị là kết quả quan sát một lượt. |
+| Flutter 3.47.5 | T13 đang làm | Khởi tạo Android/iOS trong `apps/flutter`. Test khởi động và phân tích mã đạt. Build APK debug thành công. [Workflow IPA chưa ký](.github/workflows/ios-unsigned.yml) đã kiểm tra cú pháp tại Windows, chưa chạy trên macOS. Chưa có xác nhận thiết bị iOS. |
