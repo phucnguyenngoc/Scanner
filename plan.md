@@ -2,7 +2,7 @@
 
 Mục tiêu là giữ đầy đủ chức năng và khả năng làm việc ngoại tuyến trên Android và iOS. Giữ bản Kotlin để đối chiếu đến khi bản Flutter đạt tiêu chí nghiệm thu.
 
-**Bước tiếp theo** · T13 — Chạy workflow iOS trên GitHub để xác nhận IPA chưa ký. T14 thử trước trên Android.
+**Bước tiếp theo** · T13 — Chạy workflow iOS trên GitHub để xác nhận IPA chưa ký. T14 đã thử trên LG, còn thử camera và nhận diện trên iOS trước khi chọn công nghệ.
 
 ## Tiến độ
 
@@ -59,8 +59,8 @@ Dùng cùng bộ ảnh, cùng thiết lập đầu ra và cùng máy Android cho
 
 | Chỉ số | Kotlin Android | Flutter Android | Flutter iOS |
 |---|---:|---:|---:|
-| Sai số góc trung bình (% đường chéo ảnh) | ≈ 0,224% (JVM) | — | — |
-| Nhận nhầm nền trống (số ảnh) | 0/4 (JVM) | — | — |
+| Sai số góc trung bình (% đường chéo ảnh) | ≈ 0,224% (JVM) | 0,2233% (T14, gọi Kotlin) | — |
+| Nhận nhầm nền trống (số ảnh) | 0/4 (JVM) | 0/4 (T14, gọi Kotlin) | — |
 | Tốc độ khung hình khi quét (FPS) | 16,54 (luồng camera) | — | — |
 | Thời gian xử lý trung vị (ms/ảnh) | 544 | — | — |
 | RAM cao nhất khi xuất 10 trang (MB) | 362,3 MiB PSS quan sát | — | — |
@@ -79,3 +79,5 @@ Dùng cùng bộ ảnh, cùng thiết lập đầu ra và cùng máy Android cho
 | LG LM-G710 · Android 13 | T07–T08 | Commit `ba6e933`, APK debug cài và khởi động thành công. Kiểm tra quét, nhập, sửa, xuất, mở lại và bảng chia sẻ khi ngoại tuyến, gồm chế độ máy bay. Không gửi tệp ra ngoài. |
 | Mốc Kotlin | T09–T12 | [Báo cáo và 14 ảnh màn hình](docs/kotlin/README.md) · [16 ảnh kiểm chuẩn](docs/kotlin/ground-truth.txt) · [PDF 10 trang](docs/kotlin/DNScanner-Baseline.pdf). Mốc mã `ba6e933`. Các chỉ số thiết bị là kết quả quan sát một lượt. |
 | Flutter 3.47.5 | T13 đang làm | Khởi tạo Android/iOS trong `apps/flutter`. Test khởi động và phân tích mã đạt. Build APK debug thành công. [Workflow IPA chưa ký](.github/workflows/ios-unsigned.yml) đã kiểm tra cú pháp tại Windows, chưa chạy trên macOS. Chưa có xác nhận thiết bị iOS. |
+| LG LM-G710 · Android 13 | T14 đang làm | [Thử nghiệm Android](docs/flutter/README.md) đạt 5/5 test Flutter, phân tích sạch. 12/12 tài liệu, 0/4 nhận nhầm. Trung vị Kotlin 76,43 ms và chênh lệch qua MethodChannel 2,55 ms. Camera xử lý 9,9–10,2 khung/giây trong debug. Giữ trống FPS đầu ra và thời gian toàn luồng đến khi đo cùng phương pháp. |
+| Tách bản thử | T13–T14 | APK release arm64 dùng khóa debug của mẫu Flutter để kiểm tra cục bộ. Không có quyền camera, micro, dữ liệu kiểm chuẩn hay kênh nhận diện. Build release phải tạo lại danh sách plugin, đã bỏ `--no-pub` ở bước build iOS. |

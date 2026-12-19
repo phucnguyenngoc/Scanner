@@ -1,0 +1,114 @@
+[
+  {
+    "id": "GT01_chroma_cream_on_beige_wood",
+    "detected": true,
+    "errorPct": 0.14747164754181716,
+    "nativeUs": 108479,
+    "totalUs": 112041
+  },
+  {
+    "id": "GT02_steep_perspective_keystone",
+    "detected": true,
+    "errorPct": 0.16208103346700228,
+    "nativeUs": 79209,
+    "totalUs": 90079
+  },
+  {
+    "id": "GT03_open_book_spine_shadow",
+    "detected": true,
+    "errorPct": 0.14577735498088748,
+    "nativeUs": 131034,
+    "totalUs": 134162
+  },
+  {
+    "id": "GT04_inner_bold_table_border",
+    "detected": true,
+    "errorPct": 1.0588843548173965,
+    "nativeUs": 73656,
+    "totalUs": 76208
+  },
+  {
+    "id": "GT05_dense_text_diagonal_shadow",
+    "detected": true,
+    "errorPct": 0.15168243311541638,
+    "nativeUs": 94782,
+    "totalUs": 97399
+  },
+  {
+    "id": "GT06_specular_glare_top_corner",
+    "detected": true,
+    "errorPct": 0.1464192712884138,
+    "nativeUs": 66576,
+    "totalUs": 69001
+  },
+  {
+    "id": "GT07_thumb_occlusion_blurry",
+    "detected": true,
+    "errorPct": 0.14738208805476105,
+    "nativeUs": 102245,
+    "totalUs": 104795
+  },
+  {
+    "id": "GT08_dark_book_cover_on_white_table",
+    "detected": true,
+    "errorPct": 0.1480657233908899,
+    "nativeUs": 27791,
+    "totalUs": 30260
+  },
+  {
+    "id": "GT09_closeup_clipped_a4",
+    "detected": true,
+    "errorPct": 0.14326982043265435,
+    "nativeUs": 70492,
+    "totalUs": 73119
+  },
+  {
+    "id": "GT10_ruled_notebook_wood",
+    "detected": true,
+    "errorPct": 0.14292940017165584,
+    "nativeUs": 100610,
+    "totalUs": 105467
+  },
+  {
+    "id": "GT11_open_book_curved_gutter",
+    "detected": true,
+    "errorPct": 0.1374708411390124,
+    "nativeUs": 94226,
+    "totalUs": 96756
+  },
+  {
+    "id": "GT12_tilted_narrow_receipt",
+    "detected": true,
+    "errorPct": 0.14838139877557754,
+    "nativeUs": 50953,
+    "totalUs": 53118
+  },
+  {
+    "id": "NEG01_empty_wood_desk",
+    "detected": false,
+    "errorPct": null,
+    "nativeUs": 52125,
+    "totalUs": 54693
+  },
+  {
+    "id": "NEG02_keyboard_clutter",
+    "detected": false,
+    "errorPct": null,
+    "nativeUs": 64259,
+    "totalUs": 66339
+  },
+  {
+    "id": "NEG03_tiled_grout_grid",
+    "detected": false,
+    "errorPct": null,
+    "nativeUs": 88404,
+    "totalUs": 90763
+  },
+  {
+    "id": "NEG04_diagonal_shadow_empty",
+    "detected": false,
+    "errorPct": null,
+    "nativeUs": 12345,
+    "totalUs": 14409
+  }
+]

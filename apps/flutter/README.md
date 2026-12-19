@@ -16,6 +16,17 @@ flutter devices
 
 APK nằm ở `build/app/outputs/flutter-apk/app-debug.apk`. So sánh trên cùng LG LM-G710 với [mốc Kotlin](../../docs/kotlin/README.md).
 
+### Thử camera và bộ nhận diện Android (T14)
+
+Chạy `flutter run --debug -t tool/probe.dart` trên máy Android. Bản thử cần thư mục Kotlin ở vị trí ban đầu trong kho. Gradle đồng bộ mã nhận diện và bộ ảnh chỉ cho debug. Điểm vào mặc định vẫn là `lib/main.dart`.
+
+- **Chạy 16 ảnh** dùng bộ ảnh gốc và ba lượt khởi động với ảnh đầu. Mỗi lượt đo trả về thời gian Kotlin và thời gian gọi khứ hồi qua MethodChannel. Phần chênh lệch gồm sao chép dữ liệu, lập lịch và trả kết quả. Giải mã PNG và đổi sang YUV diễn ra trước khi bấm giờ. Xem từng mẫu ở log có tiền tố `DNPROBE`.
+- **Thử camera** cần quyền camera sau. Ứng dụng xử lý tối đa một khung hình cùng lúc, bỏ khung đến khi đang bận và không lưu ảnh. FPS ở đây là số khung hình đã phân tích mỗi giây. **Đo hiệu năng** đóng camera và quay về bộ ảnh.
+
+Đây là thử nghiệm Android. Không dùng số đo debug để kết luận hiệu năng bản phát hành hoặc chọn kiến trúc iOS.
+
+Khi chuyển giữa debug và release, để Flutter tạo lại danh sách plugin bằng lệnh build mặc định. Với Flutter 3.47.5, dùng `--no-pub` ngay sau một lần build debug có thể khiến bản release tiếp tục tham chiếu plugin thử nghiệm.
+
 ## Kiểm tra iOS trên macOS
 
 ### Tạo IPA chưa ký bằng GitHub Actions

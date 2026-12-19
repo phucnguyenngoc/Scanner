@@ -4,7 +4,40 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// T14: take the detector and fixtures from the Kotlin baseline at build time.
+// Only debug consumes these two generated directories.
+val baseline = rootProject.layout.projectDirectory.dir("../../kotlin/app/src")
+val probeSources = layout.buildDirectory.dir("generated/probe/debug/kotlin")
+val probeAssets = layout.buildDirectory.dir("generated/probe/debug/assets")
+val syncProbeSources = tasks.register<Sync>("syncProbeSources") {
+    from(baseline.dir("main/java")) {
+        include("com/example/docscan/engine/DocumentDetector.kt")
+        include("com/example/docscan/model/DocumentQuad.kt")
+    }
+    into(probeSources)
+}
+val syncProbeAssets = tasks.register<Sync>("syncProbeAssets") {
+    from(baseline.dir("test/resources/ground_truth")) {
+        into("flutter_assets/probe")
+    }
+    into(probeAssets)
+}
+tasks.matching { it.name == "preDebugBuild" }.configureEach {
+    dependsOn(syncProbeSources, syncProbeAssets)
+}
+
 android {
+    sourceSets {
+        getByName("debug") {
+            java.srcDir(probeSources.get().asFile)
+            assets.srcDir(probeAssets.get().asFile)
+        }
+        // Share the no-op probe between profile and release.
+        matching { it.name == "profile" || it.name == "release" }.configureEach {
+            java.srcDir("src/nonDebug/kotlin")
+        }
+    }
+
     namespace = "com.dnscanner.preview.dnscanner"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion

@@ -30,7 +30,8 @@ jobs:
           flutter analyze --no-pub
           flutter test --no-pub
       - name: Build iOS release without signing
-        run: flutter build ios --release --no-codesign --no-pub
+        # Regenerate Runner's plugin list in release mode, excluding dev plugins.
+        run: flutter build ios --release --no-codesign
       - name: Package and verify unsigned IPA
         run: |
           set -euo pipefail
