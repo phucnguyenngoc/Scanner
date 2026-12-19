@@ -1,0 +1,17 @@
+[GT POS] GT01_chroma_cream_on_beige_wood (low_luma_contrast): IoU=0.988 meanErr=1.18px (0.15%diag) maxErr=1.43px conf=0.97 time=34.71ms
+[GT POS] GT02_steep_perspective_keystone (steep_perspective): IoU=0.991 meanErr=1.30px (0.16%diag) maxErr=2.04px conf=0.95 time=34.13ms
+[GT POS] GT03_open_book_spine_shadow (open_book): IoU=0.990 meanErr=1.17px (0.15%diag) maxErr=1.35px conf=0.95 time=49.47ms
+[GT POS] GT04_inner_bold_table_border (inner_border): IoU=0.942 meanErr=8.47px (1.06%diag) maxErr=15.92px conf=0.86 time=35.63ms
+[GT POS] GT05_dense_text_diagonal_shadow (shadow_and_dense_text): IoU=0.988 meanErr=1.21px (0.15%diag) maxErr=1.27px conf=0.94 time=40.50ms
+[GT POS] GT06_specular_glare_top_corner (glare): IoU=0.990 meanErr=1.17px (0.15%diag) maxErr=1.25px conf=0.95 time=28.80ms
+[GT POS] GT07_thumb_occlusion_blurry (occlusion_blur): IoU=0.988 meanErr=1.18px (0.15%diag) maxErr=1.30px conf=0.92 time=41.41ms
+[GT POS] GT08_dark_book_cover_on_white_table (inverted_polarity): IoU=0.988 meanErr=1.18px (0.15%diag) maxErr=1.42px conf=0.97 time=13.00ms
+[GT POS] GT09_closeup_clipped_a4 (closeup_a4): IoU=0.993 meanErr=1.15px (0.14%diag) maxErr=1.29px conf=0.97 time=23.32ms
+[GT POS] GT10_ruled_notebook_wood (ruled_notebook): IoU=0.988 meanErr=1.14px (0.14%diag) maxErr=1.25px conf=0.97 time=33.34ms
+[GT POS] GT11_open_book_curved_gutter (open_book_curved): IoU=0.991 meanErr=1.10px (0.14%diag) maxErr=1.59px conf=0.93 time=30.93ms
+[GT POS] GT12_tilted_narrow_receipt (narrow_receipt): IoU=0.985 meanErr=1.19px (0.15%diag) maxErr=1.28px conf=0.95 time=20.98ms
+[GT NEG] NEG01_empty_wood_desk: detected=false time=24.66ms
+[GT NEG] NEG02_keyboard_clutter: detected=false time=21.01ms
+[GT NEG] NEG03_tiled_grout_grid: detected=false time=27.06ms
+[GT NEG] NEG04_diagonal_shadow_empty: detected=false time=6.25ms
+[GT SUMMARY] TPR=100.0% (12/12) FPR=0.0% (0/4) MeanIoU=0.985 AvgMeanErr=1.79px WorstMaxErr=15.92px MeanLatency=29.08ms P95=41.41ms
