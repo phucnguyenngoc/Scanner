@@ -2,7 +2,7 @@
 
 Mục tiêu là giữ đầy đủ chức năng và khả năng làm việc ngoại tuyến trên Android và iOS. Giữ bản Kotlin để đối chiếu đến khi bản Flutter đạt tiêu chí nghiệm thu.
 
-**Bước tiếp theo** · T13 — Chạy workflow iOS trên GitHub để xác nhận IPA chưa ký. T14 đã thử trên LG, còn thử camera và nhận diện trên iOS trước khi chọn công nghệ.
+**Bước tiếp theo** · T13 — Xác nhận thiết bị iOS và mở thử DNScanner Preview 0.1.0. T14 đã thử trên LG, còn thử camera và nhận diện trên iOS trước khi chọn công nghệ.
 
 ## Tiến độ
 
@@ -78,6 +78,7 @@ Dùng cùng bộ ảnh, cùng thiết lập đầu ra và cùng máy Android cho
 | Kotlin | T06 | Corretto 21, Robolectric SDK 36, tên DNScanner. [74/74 đạt](docs/kotlin/tests.csv). |
 | LG LM-G710 · Android 13 | T07–T08 | Commit `ba6e933`, APK debug cài và khởi động thành công. Kiểm tra quét, nhập, sửa, xuất, mở lại và bảng chia sẻ khi ngoại tuyến, gồm chế độ máy bay. Không gửi tệp ra ngoài. |
 | Mốc Kotlin | T09–T12 | [Báo cáo và 14 ảnh màn hình](docs/kotlin/README.md) · [16 ảnh kiểm chuẩn](docs/kotlin/ground-truth.txt) · [PDF 10 trang](docs/kotlin/DNScanner-Baseline.pdf). Mốc mã `ba6e933`. Các chỉ số thiết bị là kết quả quan sát một lượt. |
-| Flutter 3.47.5 | T13 đang làm | Khởi tạo Android/iOS trong `apps/flutter`. Test khởi động và phân tích mã đạt. Build APK debug thành công. [Workflow IPA chưa ký](.github/workflows/ios-unsigned.yml) đã kiểm tra cú pháp tại Windows, chưa chạy trên macOS. Chưa có xác nhận thiết bị iOS. |
+| Flutter 3.47.5 | T13 đang làm | Khởi tạo Android/iOS trong `apps/flutter`. Test khởi động và phân tích mã đạt. Build APK debug và release arm64 thành công. Chưa xác nhận thiết bị iOS. |
 | LG LM-G710 · Android 13 | T14 đang làm | [Thử nghiệm Android](docs/flutter/README.md) đạt 5/5 test Flutter, phân tích sạch. 12/12 tài liệu, 0/4 nhận nhầm. Trung vị Kotlin 76,43 ms và chênh lệch qua MethodChannel 2,55 ms. Camera xử lý 9,9–10,2 khung/giây trong debug. Giữ trống FPS đầu ra và thời gian toàn luồng đến khi đo cùng phương pháp. |
 | Tách bản thử | T13–T14 | APK release arm64 dùng khóa debug của mẫu Flutter để kiểm tra cục bộ. Không có quyền camera, micro, dữ liệu kiểm chuẩn hay kênh nhận diện. Build release phải tạo lại danh sách plugin, đã bỏ `--no-pub` ở bước build iOS. |
+| macOS 26 · Xcode 26.6 | T13 · iOS | [GitHub Actions 50492407212](https://github.com/phucnguyenngoc/Scanner/actions/runs/50492407212) đạt trên commit `3485267`. [IPA 0.1.0](https://github.com/phucnguyenngoc/Scanner/actions/runs/50492407212/artifacts/17311368368) cho iOS 15+, 6.321.248 byte. Đã kiểm tra ZIP, Runner ARM64 chưa ký, không có provisioning profile. SHA-256 tải về khớp runner `36d1a59884e0360b33914917d2c94867dc0c2ed6b9fbcba5814e0e7fd5647926`. Bản này chỉ có màn hình khởi động Flutter. |
