@@ -58,7 +58,7 @@ jobs:
           test -x "$app/Runner"
           plutil -extract NSCameraUsageDescription raw "$app/Info.plist"
           test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 0.2.0
-          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 2
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 3
           test -f "$app/ground_truth/manifest.json"
           diff -rq ../kotlin/app/src/test/resources/ground_truth "$app/ground_truth"
           LC_ALL=C grep -aFq 'dnscanner/vision' "$app/Runner"

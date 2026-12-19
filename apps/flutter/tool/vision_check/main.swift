@@ -12,6 +12,15 @@ precondition(abs(ProbeVision.errorPercent(shifted, expected, width: 400, height:
 let rows = try ProbeVision.benchmark(in: directory)
 precondition(rows.count == 16)
 precondition(rows.filter { $0["expected"] as? Bool == true }.count == 12)
-precondition(rows.contains { $0["errorPct"] is Double })
 let data = try JSONSerialization.data(withJSONObject: rows, options: [.sortedKeys])
 print(String(decoding: data, as: UTF8.self))
+let failures = rows.filter { row in
+  if row["detected"] as? Bool != row["expected"] as? Bool { return true }
+  if let error = row["errorPct"] as? Double { return error >= 1 }
+  return false
+}
+if !failures.isEmpty {
+  let ids = failures.compactMap { $0["id"] as? String }.joined(separator: ", ")
+  FileHandle.standardError.write(Data("Vision regression: \(ids)\n".utf8))
+  exit(1)
+}

@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 const _cyan = Color(0xff65e7ee);
 const _muted = Color(0xffb8cee6);
-const _version = '0.2.0+2';
+const _version = '0.2.0+3';
 
 class IosProbe extends StatefulWidget {
   const IosProbe({super.key});
