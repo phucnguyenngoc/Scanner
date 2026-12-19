@@ -102,7 +102,8 @@ enum ProbeVision {
   // A document edge separates two surfaces. A grout line is a thin stripe whose
   // contrast vanishes when sampled farther from the line. Include chroma for cream on beige.
   private static func hasSurfaceBoundary(_ corners: [CGPoint], scale: Double, sample: Sample) -> Bool {
-    let distances = [scale * 0.014, scale * 0.028]
+    let nearDistance = scale * 0.010
+    let farDistance = scale * 0.021
     var supportedSides = 0
     for side in corners.indices {
       let start = corners[side], end = corners[(side + 1) % 4]
@@ -118,7 +119,7 @@ enum ProbeVision {
           else { return nil }
           return inside - outside
         }
-        guard let near = step(at: distances[0]), let far = step(at: distances[1]) else { continue }
+        guard let near = step(at: nearDistance), let far = step(at: farDistance) else { continue }
         valid += 1
         let nearStrength = simd_length(near), farStrength = simd_length(far)
         if nearStrength >= 9, farStrength >= 9,
@@ -131,35 +132,43 @@ enum ProbeVision {
     return supportedSides >= 2
   }
 
-  // Like the Kotlin detector, look for repeated light/dark changes in both directions.
-  // Ruled paper may vary in one direction. Keep sampling away from the outer border.
+  // A grid of keys produces repeated light/dark transitions in both directions
+  // and covers more of the interior with dark pixels than printed text usually does.
   private static func hasRepeatingGrid(_ corners: [CGPoint], sample: Sample) -> Bool {
-    func reversals(from start: CGPoint, to end: CGPoint) -> Int {
+    func profile(from start: CGPoint, to end: CGPoint) -> (reversals: Int, darkFraction: Double) {
       let values = (0..<96).compactMap { index in
         sample(interpolate(start, end, 0.10 + Double(index) * 0.80 / 95))?.x
       }
-      guard let low = values.min(), let high = values.max(), high - low >= 16 else { return 0 }
+      guard let low = values.min(), let high = values.max(), high - low >= 16 else { return (0, 0) }
       let mean = values.reduce(0, +) / Double(values.count)
       let threshold = max(4.2, (high - low) * 0.15)
-      var previous = 0, changes = 0
+      let midpoint = (low + high) * 0.5
+      var previous = 0, changes = 0, dark = 0
       for value in values {
+        if value < midpoint { dark += 1 }
         let delta = value - mean
         if abs(delta) <= threshold { continue }
         let sign = delta > 0 ? 1 : -1
         if previous != 0, previous != sign { changes += 1 }
         previous = sign
       }
-      return changes
+      return (changes, Double(dark) / Double(values.count))
     }
     var horizontal = 0, vertical = 0
+    var horizontalDark = 0.0, verticalDark = 0.0
     for line in 0..<9 {
       let t = 0.15 + Double(line) * 0.70 / 8
-      horizontal += reversals(from: interpolate(corners[0], corners[3], t),
-                              to: interpolate(corners[1], corners[2], t))
-      vertical += reversals(from: interpolate(corners[0], corners[1], t),
-                            to: interpolate(corners[3], corners[2], t))
+      let across = profile(from: interpolate(corners[0], corners[3], t),
+                           to: interpolate(corners[1], corners[2], t))
+      let down = profile(from: interpolate(corners[0], corners[1], t),
+                         to: interpolate(corners[3], corners[2], t))
+      horizontal += across.reversals
+      vertical += down.reversals
+      horizontalDark += across.darkFraction
+      verticalDark += down.darkFraction
     }
-    return horizontal >= 9 * 6 && vertical >= 9 * 5
+    return horizontal >= 40 && vertical >= 40 &&
+      horizontalDark >= 9 * 0.32 && verticalDark >= 9 * 0.32
   }
 
   private struct Corpus: Decodable {
