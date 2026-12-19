@@ -17,3 +17,10 @@ local.properties
 .env
 debug.keystore
 .android-preview/
+
+/apps/kotlin/build/
+/apps/kotlin/captures/
+/apps/*/.idea/
+/apps/flutter/.dart_tool/
+/apps/flutter/build/
+/apps/flutter/.flutter-plugins-dependencies

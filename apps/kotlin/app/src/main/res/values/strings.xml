@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">DNScanner</string>
+    <string name="draft_restore_error">Không thể khôi phục bản nháp quét.</string>
+    <string name="draft_save_error">Không thể lưu bản nháp quét. Hãy kiểm tra dung lượng bộ nhớ.</string>
     <string name="status_prompt_paper">Đưa tài liệu vào khung hình</string>
     <string name="status_searching">Đang tìm mép giấy…</string>
     <string name="status_acquiring">Đang căn chỉnh mép giấy…</string>
@@ -17,6 +19,7 @@
     <string name="status_saved_fail">Không thể lưu ảnh</string>
     <string name="status_pdf_saved_ok">Đã lưu tệp PDF</string>
     <string name="status_pdf_saved_fail">Không thể lưu tệp PDF</string>
+    <string name="status_pdf_invalid_page">Không đọc được ảnh trang %1$d. Hãy kiểm tra trang này rồi xuất lại.</string>
     <string name="status_pdf_open_fail">Không thể mở tệp PDF này</string>
     <string name="action_diag">Diag</string>
     <string name="action_auto_on">Tự động</string>
@@ -74,6 +77,8 @@
     <string name="home_brand_title">DNScanner</string>
     <string name="home_brand_subtitle">Quét &amp; Đọc PDF</string>
     <string name="home_recent_title">Thư viện PDF</string>
+    <string name="home_show_recent">Chỉ xem tệp gần đây</string>
+    <string name="home_show_all">Xem tất cả tệp</string>
     <string name="home_files_count">%1$d tệp</string>
     <string name="home_search_files_hint">Tìm theo tên tệp PDF…</string>
     <string name="home_empty_title">Chưa có tệp PDF nào</string>
@@ -163,7 +168,8 @@
     <string name="idcard_capture_face">Chụp</string>
     <string name="idcard_pick_face">Thư viện</string>
     <string name="idcard_remove_face">Xóa</string>
-    <string name="idcard_a4_footer">A4 · %.1f × %.1f mm (Tỷ lệ %.0f%%)</string>
+    <string name="idcard_a4_footer">A4 · %1$.1f × %2$.1f mm (Tỷ lệ %3$.0f%%)</string>
+    <string name="home_delete_failed">Không thể xóa tài liệu. Vui lòng thử lại.</string>
     <string name="idcard_expand_label">Nới viền thẻ: %.1f%%</string>
     <string name="idcard_scale_label">Tỷ lệ kích thước: %.0f%%</string>
     <string name="idcard_gap_label">Khoảng cách 2 mặt: %.0f mm</string>

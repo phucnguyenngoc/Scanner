@@ -7,6 +7,7 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
+import android.util.AtomicFile
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -38,40 +39,43 @@ object RecentPdfRepository {
 
     private const val DIR_NAME = "recent_pdfs"
     private const val INDEX_FILE = "recent_index.json"
-    private const val MAX_ITEMS = 25
 
     private fun rootDir(context: Context): File = File(context.filesDir, DIR_NAME).apply { mkdirs() }
     private fun indexFile(context: Context): File = File(rootDir(context), INDEX_FILE)
 
     @Synchronized
-    fun loadAll(context: Context): List<RecentPdfItem> {
-        val file = indexFile(context)
-        if (!file.exists()) return emptyList()
-        return try {
-            val arr = JSONArray(file.readText())
-            val out = ArrayList<RecentPdfItem>(arr.length())
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val path = obj.optString("filePath")
-                val f = File(path)
-                if (!f.exists() || f.length() <= 0L) continue
-                out.add(
-                    RecentPdfItem(
-                        id = obj.optString("id"),
-                        displayName = obj.optString("displayName"),
-                        filePath = path,
-                        primaryTag = obj.optString("primaryTag", "PDF"),
-                        secondaryTag = obj.optString("secondaryTag").takeIf { it.isNotBlank() },
-                        pageCount = obj.optInt("pageCount", 1).coerceAtLeast(1),
-                        sizeBytes = f.length(),
-                        createdAtMs = obj.optLong("createdAtMs", f.lastModified())
-                    )
-                )
-            }
-            out.sortedByDescending { it.createdAtMs }
-        } catch (_: Throwable) {
+    fun loadAll(context: Context): List<RecentPdfItem> =
+        try {
+            readIndex(context)
+        } catch (_: Exception) {
             emptyList()
         }
+
+    // Mutations must distinguish first use from an index that cannot be read.
+    private fun readIndex(context: Context): List<RecentPdfItem> {
+        val file = indexFile(context)
+        if (!file.exists() && !File(file.path + ".bak").exists()) return emptyList()
+        val arr = JSONArray(AtomicFile(file).readFully().decodeToString())
+        val out = ArrayList<RecentPdfItem>(arr.length())
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            val path = obj.optString("filePath")
+            val f = File(path)
+            if (!f.exists() || f.length() <= 0L) continue
+            out.add(
+                RecentPdfItem(
+                    id = obj.optString("id"),
+                    displayName = obj.optString("displayName"),
+                    filePath = path,
+                    primaryTag = obj.optString("primaryTag", "PDF"),
+                    secondaryTag = obj.optString("secondaryTag").takeIf { it.isNotBlank() },
+                    pageCount = obj.optInt("pageCount", 1).coerceAtLeast(1),
+                    sizeBytes = f.length(),
+                    createdAtMs = obj.optLong("createdAtMs", f.lastModified())
+                )
+            )
+        }
+        return out.sortedByDescending { it.createdAtMs }
     }
 
     @Synchronized
@@ -117,18 +121,14 @@ object RecentPdfRepository {
     }
 
     @Synchronized
-    fun delete(context: Context, id: String): List<RecentPdfItem> {
-        val existing = loadAll(context)
-        val kept = ArrayList<RecentPdfItem>()
-        for (item in existing) {
-            if (item.id == id) {
-                runCatching { File(item.filePath).delete() }
-            } else {
-                kept.add(item)
-            }
-        }
+    fun delete(context: Context, id: String): List<RecentPdfItem>? = try {
+        val existing = readIndex(context)
+        val kept = existing.filterNot { it.id == id }
         writeIndex(context, kept)
-        return kept
+        existing.filter { it.id == id }.forEach { File(it.filePath).delete() }
+        kept
+    } catch (_: Exception) {
+        null
     }
 
     fun renderThumbnail(pdfFile: File, maxDim: Int = 220): Bitmap? {
@@ -192,12 +192,8 @@ object RecentPdfRepository {
                 sizeBytes = dest.length(),
                 createdAtMs = System.currentTimeMillis()
             )
-            val current = loadAll(context).toMutableList()
+            val current = readIndex(context).toMutableList()
             current.add(0, item)
-            while (current.size > MAX_ITEMS) {
-                val removed = current.removeAt(current.lastIndex)
-                runCatching { File(removed.filePath).delete() }
-            }
             writeIndex(context, current)
             item
         } catch (_: Throwable) {
@@ -241,6 +237,6 @@ object RecentPdfRepository {
             }
             arr.put(obj)
         }
-        indexFile(context).writeText(arr.toString())
+        AtomicFile(indexFile(context)).writeMetadata(arr.toString().encodeToByteArray())
     }
 }

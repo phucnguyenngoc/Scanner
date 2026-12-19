@@ -93,6 +93,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
+private const val RECENT_PDF_LIMIT = 25
+
+internal fun visiblePdfs(library: List<RecentPdfItem>, query: String, showAll: Boolean): List<RecentPdfItem> {
+    val q = query.trim()
+    if (q.isEmpty()) return if (showAll) library else library.take(RECENT_PDF_LIMIT)
+    return library.filter {
+        it.displayName.contains(q, ignoreCase = true) || it.primaryTag.contains(q, ignoreCase = true)
+    }
+}
+
 @Composable
 fun HomeDashboardScreen(
     recentPdfs: List<RecentPdfItem>,
@@ -110,12 +120,9 @@ fun HomeDashboardScreen(
     var searchQuery by remember { mutableStateOf("") }
     var showInfoDialog by remember { mutableStateOf(false) }
 
-    val filteredPdfs = remember(recentPdfs, searchQuery) {
-        val q = searchQuery.trim().lowercase()
-        if (q.isEmpty()) recentPdfs
-        else recentPdfs.filter {
-            it.displayName.lowercase().contains(q) || it.primaryTag.lowercase().contains(q)
-        }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val filteredPdfs = remember(recentPdfs, searchQuery, showAll) {
+        visiblePdfs(recentPdfs, searchQuery, showAll)
     }
 
     DocScanTheme {
@@ -313,6 +320,13 @@ fun HomeDashboardScreen(
                         }
                     }
 
+                    if (recentPdfs.size > RECENT_PDF_LIMIT && searchQuery.isBlank()) {
+                        item {
+                            TextButton(onClick = { showAll = !showAll }) {
+                                Text(stringResource(if (showAll) R.string.home_show_recent else R.string.home_show_all))
+                            }
+                        }
+                    }
                     if (filteredPdfs.isEmpty()) {
                         item {
                             EmptyLibraryCard()

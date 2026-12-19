@@ -7,7 +7,6 @@ import android.net.Uri
 import com.example.docscan.model.DocumentQuad
 import com.example.docscan.model.PointF2
 import java.io.File
-import java.io.FileOutputStream
 import java.util.UUID
 
 data class IdCardFaceData(
@@ -28,7 +27,7 @@ object IdCardSessionRepository {
     private const val DIR_NAME = "id_card_session"
 
     fun sessionDir(context: Context): File =
-        File(context.cacheDir, DIR_NAME).apply { mkdirs() }
+        File(context.noBackupFilesDir, DIR_NAME).apply { mkdirs() }
 
     fun clear(context: Context) {
         sessionDir(context).listFiles()?.forEach { runCatching { it.delete() } }
@@ -85,9 +84,7 @@ object IdCardSessionRepository {
         val id = UUID.randomUUID().toString()
         val rawFile = File(dir, "${id}_raw.jpg")
         val procFile = File(dir, "${id}_card.jpg")
-        val saved = runCatching {
-            FileOutputStream(rawFile).use { out -> rawBmp.compress(Bitmap.CompressFormat.JPEG, 90, out) }
-        }.getOrDefault(false)
+        val saved = writeImage(rawFile) { rawBmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }
         if (!saved) return null
 
         val face = IdCardFaceData(
@@ -98,18 +95,49 @@ object IdCardSessionRepository {
             rotationDegrees = 0,
             revision = System.nanoTime()
         )
-        renderFace(rawBmp, face, config)
+        if (!renderFace(rawBmp, face, config)) {
+            deleteFace(face)
+            return null
+        }
         return face
     }
 
-    fun rerenderFace(face: IdCardFaceData, config: IdCardA4Config): IdCardFaceData {
-        val rawBmp = BitmapFactory.decodeFile(face.rawImagePath) ?: return face
+    fun rerenderFace(face: IdCardFaceData, config: IdCardA4Config): IdCardFaceData? {
+        val rawBmp = BitmapFactory.decodeFile(face.rawImagePath) ?: return null
         return try {
-            renderFace(rawBmp, face, config)
+            if (!renderFace(rawBmp, face, config)) return null
             face.copy(revision = System.nanoTime())
         } finally {
             if (!rawBmp.isRecycled) rawBmp.recycle()
         }
+    }
+
+    // Both faces share one filter and border setting. Keep the old front reachable
+    // until the back is committed, without copying image data when storage is low.
+    fun rerenderBoth(
+        front: IdCardFaceData,
+        back: IdCardFaceData,
+        config: IdCardA4Config
+    ): Pair<IdCardFaceData, IdCardFaceData>? {
+        val original = File(front.processedImagePath)
+        val backup = File(original.parentFile, "${UUID.randomUUID()}.bak")
+        try {
+            android.system.Os.link(original.path, backup.path)
+        } catch (_: android.system.ErrnoException) {
+            return null
+        }
+        val nextFront = rerenderFace(front, config)
+        if (nextFront == null) {
+            backup.delete()
+            return null
+        }
+        val nextBack = rerenderFace(back, config)
+        if (nextBack == null) {
+            if (!backup.renameTo(original)) android.util.Log.e("DNScanner", "Cannot restore front image")
+            return null
+        }
+        backup.delete()
+        return nextFront to nextBack
     }
 
     fun loadRawBitmap(face: IdCardFaceData): Bitmap? =
@@ -122,7 +150,7 @@ object IdCardSessionRepository {
         return BitmapFactory.decodeFile(f.absolutePath)
     }
 
-    private fun renderFace(rawBmp: Bitmap, face: IdCardFaceData, config: IdCardA4Config) {
+    private fun renderFace(rawBmp: Bitmap, face: IdCardFaceData, config: IdCardA4Config): Boolean {
         val warped = IdCardComposer.warpIdCardToStandard(
             rawBmp = rawBmp,
             detectedQuad = face.quad,
@@ -132,11 +160,12 @@ object IdCardSessionRepository {
         )
         val filtered = PerspectiveWarper.applyFilter(warped, config.filterMode)
         if (filtered !== warped && !warped.isRecycled) warped.recycle()
-        runCatching {
-            FileOutputStream(File(face.processedImagePath)).use { out ->
+        return try {
+            writeImage(File(face.processedImagePath)) { out ->
                 filtered.compress(Bitmap.CompressFormat.JPEG, 88, out)
             }
+        } finally {
+            if (!filtered.isRecycled && filtered !== rawBmp) filtered.recycle()
         }
-        if (!filtered.isRecycled) filtered.recycle()
     }
 }

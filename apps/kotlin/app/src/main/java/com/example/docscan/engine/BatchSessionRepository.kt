@@ -8,7 +8,6 @@ import com.example.docscan.model.BatchPage
 import com.example.docscan.model.DocumentQuad
 import com.example.docscan.model.PointF2
 import java.io.File
-import java.io.FileOutputStream
 import java.util.UUID
 import kotlin.math.max
 
@@ -21,7 +20,7 @@ object BatchSessionRepository {
     private const val DIR_NAME = "batch_pages"
 
     fun sessionDir(context: Context): File =
-        File(context.cacheDir, DIR_NAME).apply { mkdirs() }
+        File(context.noBackupFilesDir, DIR_NAME).apply { mkdirs() }
 
     fun clearSession(context: Context) {
         sessionDir(context).listFiles()?.forEach { runCatching { it.delete() } }
@@ -111,15 +110,18 @@ object BatchSessionRepository {
             filterMode = defaultFilter,
             revision = System.nanoTime()
         )
-        renderProcessedFromRaw(rawBmp, page)
+        if (!renderProcessedFromRaw(rawBmp, page)) {
+            deletePageFiles(page)
+            return null
+        }
         return page
     }
 
     /** Re-renders the processed output JPEG from [page.rawImagePath] using its current crop/rotate/filter settings. */
-    fun rerenderPage(page: BatchPage): BatchPage {
-        val rawBmp = BitmapFactory.decodeFile(page.rawImagePath) ?: return page
+    fun rerenderPage(page: BatchPage): BatchPage? {
+        val rawBmp = BitmapFactory.decodeFile(page.rawImagePath) ?: return null
         return try {
-            renderProcessedFromRaw(rawBmp, page)
+            if (!renderProcessedFromRaw(rawBmp, page)) return null
             page.copy(revision = System.nanoTime())
         } finally {
             if (!rawBmp.isRecycled) rawBmp.recycle()
@@ -142,7 +144,7 @@ object BatchSessionRepository {
     fun loadRawBitmap(page: BatchPage): Bitmap? =
         BitmapFactory.decodeFile(page.rawImagePath)
 
-    private fun renderProcessedFromRaw(rawBmp: Bitmap, page: BatchPage) {
+    private fun renderProcessedFromRaw(rawBmp: Bitmap, page: BatchPage): Boolean {
         val warped = when {
             page.autoFlatten && page.quad != null ->
                 PerspectiveWarper.warpQuad(rawBmp, page.quad, maxOutputSide = 2000, forceA4 = page.forceA4)
@@ -163,18 +165,14 @@ object BatchSessionRepository {
             ScanFilterMode.ENHANCED, ScanFilterMode.SHARP_DOC, ScanFilterMode.GRAYSCALE -> 80
             ScanFilterMode.BLACK_WHITE -> 76
         }
-        saveJpeg(filtered, File(page.processedImagePath), quality = jpegQuality)
-        if (filtered !== rawBmp && !filtered.isRecycled) filtered.recycle()
+        return try {
+            saveJpeg(filtered, File(page.processedImagePath), quality = jpegQuality)
+        } finally {
+            if (filtered !== rawBmp && !filtered.isRecycled) filtered.recycle()
+        }
     }
 
     private fun saveJpeg(bmp: Bitmap, target: File, quality: Int): Boolean {
-        return try {
-            FileOutputStream(target).use { out ->
-                bmp.compress(Bitmap.CompressFormat.JPEG, quality, out)
-            }
-            true
-        } catch (_: Throwable) {
-            false
-        }
+        return writeImage(target) { bmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }
     }
 }

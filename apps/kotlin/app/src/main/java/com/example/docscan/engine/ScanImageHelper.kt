@@ -209,40 +209,34 @@ object ScanImageHelper {
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
             val resolver = context.contentResolver
-            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+            val uri = runCatching {
+                resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            }.getOrNull() ?: return false
             return try {
-                resolver.openOutputStream(uri)?.use { out ->
+                val saved = resolver.openOutputStream(uri)?.use { out ->
                     bmp.compress(Bitmap.CompressFormat.JPEG, 88, out)
                 }
+                check(saved == true)
                 values.clear()
                 values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
+                check(resolver.update(uri, values, null, null) > 0)
                 true
-            } catch (_: Throwable) {
-                resolver.delete(uri, null, null)
+            } catch (_: Exception) {
+                runCatching { resolver.delete(uri, null, null) }
                 false
             }
         }
 
         val dir = File(context.filesDir, "scans").apply { mkdirs() }
         val file = File(dir, filename)
-        return try {
-            FileOutputStream(file).use { out ->
-                bmp.compress(Bitmap.CompressFormat.JPEG, 88, out)
-            }
-            true
-        } catch (_: Throwable) {
-            false
-        }
+        return writeImage(file) { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
     }
 
     fun prepareShareUri(context: Context, bmp: Bitmap): Uri? {
         val dir = File(context.cacheDir, "shared").apply { mkdirs() }
         val file = File(dir, "dnscanner_share.jpg")
         return try {
-            FileOutputStream(file).use { out ->
-                bmp.compress(Bitmap.CompressFormat.JPEG, 88, out)
-            }
+            if (!writeImage(file) { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }) return null
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         } catch (_: Throwable) {
             null
@@ -253,9 +247,10 @@ object ScanImageHelper {
      * Streams disk-cached JPEG files directly into a compact, sharp PDF 1.4 via `/Filter /DCTDecode`
      * (~10x smaller and ~10-15x faster than Android's built-in PdfDocument canvas rasterizer).
      */
-    fun exportImageFilesToPdf(imageFiles: List<File>, out: OutputStream, a4Page: Boolean = true): Boolean {
-        return FastPdfWriter.writeJpegFiles(imageFiles, out, a4Page = a4Page)
-    }
+    fun exportImageFilesToPdf(
+        imageFiles: List<File>, out: OutputStream, a4Page: Boolean = true,
+        onInvalidPage: (Int) -> Unit = {}
+    ): Boolean = FastPdfWriter.writeJpegFiles(imageFiles, out, a4Page, onInvalidPage)
 
     /**
      * Exports a list of scanned bitmaps into a compact JPEG-compressed multi-page PDF written to [out].
@@ -285,14 +280,22 @@ object ScanImageHelper {
         context: Context,
         imageFiles: List<File>,
         a4Page: Boolean = true,
-        fileName: String? = null
+        fileName: String? = null,
+        onInvalidPage: (Int) -> Unit = {}
     ): File? {
         val dir = File(context.cacheDir, "pdfs").apply { mkdirs() }
         val resolvedName = fileName?.takeIf { it.isNotBlank() } ?: PdfNameFormatter.nextFileName(context)
         val file = File(dir, resolvedName)
         return try {
-            val ok = FileOutputStream(file).use { out -> exportImageFilesToPdf(imageFiles, out, a4Page) }
-            if (ok) file else null
+            val pending = File.createTempFile("scan-", ".tmp", dir)
+            try {
+                val ok = pending.outputStream().use { out ->
+                    exportImageFilesToPdf(imageFiles, out, a4Page, onInvalidPage)
+                }
+                if (ok && pending.renameTo(file)) file else null
+            } finally {
+                pending.delete()
+            }
         } catch (_: Throwable) {
             null
         }

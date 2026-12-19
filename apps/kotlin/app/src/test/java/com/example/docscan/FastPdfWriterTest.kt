@@ -6,6 +6,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
@@ -13,6 +15,40 @@ import java.nio.charset.StandardCharsets
 import javax.imageio.ImageIO
 
 class FastPdfWriterTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    @Test fun missingMiddlePage() = verifyRetry(null)
+    @Test fun emptyMiddlePage() = verifyRetry(byteArrayOf())
+    @Test fun corruptMiddlePage() = verifyRetry("bad".toByteArray())
+    @Test fun truncatedMiddlePage() = verifyRetry(makeJpeg(32, 64).dropLast(10).toByteArray())
+    @Test fun middlePageWithoutImageData() {
+        val jpeg = makeJpeg(32, 64)
+        val scan = (1 until jpeg.size).first { jpeg[it - 1] == 0xff.toByte() && jpeg[it] == 0xda.toByte() }
+        verifyRetry(jpeg.copyOf(scan) + 0xd9.toByte())
+    }
+
+    private fun verifyRetry(invalid: ByteArray?) {
+        val pages = listOf(32, 16, 48).map { makeJpeg(it, 64) }
+        val files = pages.mapIndexed { i, bytes ->
+            temp.root.resolve("$i.jpg").apply {
+                if (i != 1) writeBytes(bytes) else invalid?.let { writeBytes(it) }
+            }
+        }
+        val failures = mutableListOf<Int>()
+        assertEquals(false, FastPdfWriter.writeJpegFiles(files, ByteArrayOutputStream()) { failures.add(it) })
+        assertEquals(listOf(2), failures)
+        files[1].writeBytes(pages[1])
+        val output = ByteArrayOutputStream()
+        assertTrue(FastPdfWriter.writeJpegFiles(files, output))
+        val pdf = output.toString("ISO-8859-1")
+        assertTrue(pdf.contains("/Count 3"))
+        var offset = 0
+        for (jpeg in pages) {
+            val position = pdf.indexOf(String(jpeg, StandardCharsets.ISO_8859_1), offset)
+            assertTrue(position >= offset)
+            offset = position + jpeg.size
+        }
+    }
 
     private fun makeJpeg(width: Int, height: Int, grayscale: Boolean = false): ByteArray {
         val type = if (grayscale) BufferedImage.TYPE_BYTE_GRAY else BufferedImage.TYPE_INT_RGB

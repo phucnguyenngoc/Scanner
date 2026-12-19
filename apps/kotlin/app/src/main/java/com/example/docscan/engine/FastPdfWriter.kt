@@ -31,26 +31,35 @@ object FastPdfWriter {
     fun writeJpegFiles(
         imageFiles: List<File>,
         out: OutputStream,
-        a4Page: Boolean = true
+        a4Page: Boolean = true,
+        onInvalidPage: (Int) -> Unit = {}
     ): Boolean {
-        val validFiles = imageFiles.filter { it.exists() && it.length() > 0L }
-        if (validFiles.isEmpty()) return false
+        if (imageFiles.isEmpty()) return false
 
         val writer = PdfStreamBuilder(BufferedOutputStream(out, 64 * 1024))
-        val pageIds = ArrayList<Int>(validFiles.size)
+        val pageIds = ArrayList<Int>(imageFiles.size)
 
         return try {
             val catalogId = writer.allocObj()
             val pagesId = writer.allocObj()
 
-            for (file in validFiles) {
-                val jpegBytes = file.readBytes()
-                val info = parseJpegHeader(jpegBytes) ?: continue
+            for ((index, file) in imageFiles.withIndex()) {
+                val jpegBytes = try {
+                    file.readBytes()
+                } catch (_: java.io.IOException) {
+                    onInvalidPage(index + 1)
+                    return false
+                }
+                val info = parseJpegHeader(jpegBytes)
+                // A truncated scan can still have a complete SOF header.
+                if (info == null || jpegBytes[jpegBytes.size - 2] != 0xff.toByte() ||
+                    jpegBytes.last() != 0xd9.toByte()) {
+                    onInvalidPage(index + 1)
+                    return false
+                }
                 val pageObjId = appendImagePage(writer, pagesId, jpegBytes, info, a4Page)
                 pageIds.add(pageObjId)
             }
-            if (pageIds.isEmpty()) return false
-
             writer.finish(catalogId, pagesId, pageIds)
             true
         } catch (_: Throwable) {
@@ -193,6 +202,7 @@ object FastPdfWriter {
     fun parseJpegHeader(bytes: ByteArray): JpegSize? {
         if (bytes.size < 4) return null
         if ((bytes[0].toInt() and 0xFF) != 0xFF || (bytes[1].toInt() and 0xFF) != 0xD8) return null
+        var frame: JpegSize? = null
         var i = 2
         while (i + 3 < bytes.size) {
             if ((bytes[i].toInt() and 0xFF) != 0xFF) {
@@ -203,11 +213,17 @@ object FastPdfWriter {
             if (i >= bytes.size) return null
             val marker = bytes[i].toInt() and 0xFF
             i++
-            if (marker == 0xD9 || marker == 0xDA) return null // EOI / SOS without SOF
+            if (marker == 0xD9) return null
             if (marker == 0x01 || marker in 0xD0..0xD7) continue
             if (i + 1 >= bytes.size) return null
             val segLen = ((bytes[i].toInt() and 0xFF) shl 8) or (bytes[i + 1].toInt() and 0xFF)
             if (segLen < 2 || i + segLen > bytes.size) return null
+            if (marker == 0xDA) {
+                // SOS must describe at least one component and leave entropy data before EOI.
+                if (segLen < 8 || i + segLen >= bytes.size - 2) return null
+                val channels = bytes[i + 2].toInt() and 0xff
+                return frame?.takeIf { channels in 1..it.components && segLen == 6 + 2 * channels }
+            }
 
             val isSof = marker in 0xC0..0xC3 || marker in 0xC5..0xC7 ||
                 marker in 0xC9..0xCB || marker in 0xCD..0xCF
@@ -215,10 +231,9 @@ object FastPdfWriter {
                 val height = ((bytes[i + 3].toInt() and 0xFF) shl 8) or (bytes[i + 4].toInt() and 0xFF)
                 val width = ((bytes[i + 5].toInt() and 0xFF) shl 8) or (bytes[i + 6].toInt() and 0xFF)
                 val components = bytes[i + 7].toInt() and 0xFF
-                if (width > 0 && height > 0 && (components == 1 || components == 3)) {
-                    return JpegSize(width, height, components)
-                }
-                return null
+                if (width == 0 || height == 0 || components !in listOf(1, 3) ||
+                    segLen != 8 + 3 * components) return null
+                frame = JpegSize(width, height, components)
             }
             i += segLen
         }
